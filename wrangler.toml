@@ -1,0 +1,25 @@
+# The admin console: one Worker at admin.njtek.uk, behind Cloudflare Access (only ADMIN_EMAIL gets in).
+# Deployed by .github/workflows/deploy.yml, which also makes the D1 database and the console's own Access app
+# (scripts/bootstrap.mjs) and fills in ACCESS_AUD and the database id below before it deploys.
+name = "admin-console"
+main = "src/index.ts"
+compatibility_date = "2026-12-01"
+workers_dev = false
+routes = [{ pattern = "admin.njtek.uk", custom_domain = true }]
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "admin-console"
+database_id = "00000000-0000-0000-0000-000000000000" # set by the deploy workflow
+migrations_dir = "migrations"
+
+[vars]
+ACCESS_TEAM = "njtek"
+ACCOUNT_ID = "" # set by the deploy workflow from CLOUDFLARE_ACCOUNT_ID
+ACCESS_AUD = "" # set by the deploy workflow; empty means the console serves nothing
+# Secrets (wrangler secret bulk, from the deploy workflow): ADMIN_EMAIL, KEY_SECRET, CF_API_TOKEN.
