@@ -189,3 +189,8 @@ export function Stat(p: { label: string; value: string; note?: string }): Html {
 export function Clip(p: { text: string; width?: "sm" | "md" }): Html {
   return html`<span class="clip clip-${p.width ?? "md"}" title="${p.text}">${p.text}</span>`;
 }
+
+/** Numbered steps the owner does by hand. */
+export function Steps(p: { label: string; items: (string | Html)[] }): Html {
+  return html`<ol class="steps" aria-label="${p.label}">${p.items.map((i) => html`<li>${i}</li>`)}</ol>`;
+}
