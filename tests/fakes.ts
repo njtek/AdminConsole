@@ -1,6 +1,6 @@
 // Test stand-ins: a D1 database on Node's built-in SQLite, Access tokens signed with a test key, and a fake
 // Cloudflare API. Nothing here reaches the network or spends money.
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { Env } from "../src/env";
 import type { KeyFetcher } from "../src/jwt";
@@ -24,14 +24,15 @@ class Stmt {
     return (this.db.prepare(this.sql).get(...(this.args as never[])) as T | undefined) ?? null;
   }
   async run() {
-    this.db.prepare(this.sql).run(...(this.args as never[]));
-    return { success: true };
+    const r = this.db.prepare(this.sql).run(...(this.args as never[]));
+    return { success: true, meta: { changes: Number(r.changes) } };
   }
 }
 
 export function fakeD1(): D1Database {
   const db = new DatabaseSync(":memory:");
-  db.exec(readFileSync(new URL("../migrations/0001_init.sql", import.meta.url), "utf8"));
+  const dir = new URL("../migrations/", import.meta.url);
+  for (const file of readdirSync(dir).filter((f) => f.endsWith(".sql")).sort()) db.exec(readFileSync(new URL(file, dir), "utf8"));
   return { prepare: (sql: string) => new Stmt(db, sql) } as unknown as D1Database;
 }
 

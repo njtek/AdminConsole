@@ -1,7 +1,9 @@
 name: deploy
 # Puts the console on Cloudflare after a merge to main, or by hand. GitHub's own runner, never a home one.
 # Needs secrets CLOUDFLARE_API_TOKEN (Workers Scripts, D1, Access apps/policies/groups/service tokens: Edit;
-# Workers Routes and DNS: Edit on njtek.uk) and CLOUDFLARE_ACCOUNT_ID, and the variable ADMIN_EMAIL.
+# Workers Routes and DNS: Edit on njtek.uk; for the Security tab also Zone Analytics Read and Access: Audit Logs
+# Read) and CLOUDFLARE_ACCOUNT_ID, and the variable ADMIN_EMAIL. Optional: ADMIN_TELEGRAM_BOT_TOKEN and
+# ADMIN_TELEGRAM_CHAT_ID turn on attack alerts.
 on:
   push:
     branches: [main]
@@ -20,6 +22,8 @@ jobs:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       ADMIN_EMAIL: ${{ vars.ADMIN_EMAIL }}
+      TELEGRAM_BOT_TOKEN: ${{ secrets.ADMIN_TELEGRAM_BOT_TOKEN }}
+      TELEGRAM_CHAT_ID: ${{ secrets.ADMIN_TELEGRAM_CHAT_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,6 +41,10 @@ jobs:
           node -e '
             const have = process.argv[1].split(" ");
             const out = { ADMIN_EMAIL: process.env.ADMIN_EMAIL.trim().toLowerCase(), CF_API_TOKEN: process.env.CLOUDFLARE_API_TOKEN };
+            if (process.env.TELEGRAM_BOT_TOKEN && process.env.TELEGRAM_CHAT_ID) {
+              out.TELEGRAM_BOT_TOKEN = process.env.TELEGRAM_BOT_TOKEN;
+              out.TELEGRAM_CHAT_ID = process.env.TELEGRAM_CHAT_ID.trim();
+            }
             if (!have.includes("KEY_SECRET")) out.KEY_SECRET = require("node:crypto").randomBytes(32).toString("base64url");
             require("node:fs").writeFileSync("/tmp/secrets.json", JSON.stringify(out));
           ' "$have"

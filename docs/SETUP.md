@@ -13,7 +13,8 @@
 
 1. Cloudflare token: add these permissions to the org's `CLOUDFLARE_API_TOKEN` (Account: Access: Apps and Policies
    Edit; Access: Organizations, Identity Providers, and Groups Edit; Access: Service Tokens Edit; D1 Edit;
-   Workers Scripts Edit. Zone njtek.uk: Workers Routes Edit, DNS Edit).
+   Workers Scripts Edit; Access: Audit Logs Read. Zone njtek.uk: Workers Routes Edit, DNS Edit, Analytics Read).
+   The last two are read-only and only feed the Security tab.
 2. GitHub: make sure the org secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are available to
    AdminConsole, and add an Actions variable `ADMIN_EMAIL` with your sign-in email.
 3. Merge the console PR. The deploy workflow makes the D1 database and the console's own Access app (only you),
@@ -22,6 +23,19 @@
    time. That adds a policy; rules already on the app stay, so nobody who could get in loses access by that step.
 5. AI key: save it on the AI key page, then "Make app token" for RBIRegHelper and put the shown values in its
    server settings (`CONSOLE_URL`, `CONSOLE_CLIENT_ID`, `CONSOLE_CLIENT_SECRET`).
+
+## Security tab
+
+- Shows what Cloudflare blocked or challenged on every njtek.uk app (last 24 hours, 7 days or 30 days), where it
+  came from, what it tried, and sign-ins Cloudflare Access refused. Read-only; it changes nothing in Cloudflare.
+- Free plan limits: attack counts are Cloudflare's sampled estimates, kept 31 days. The Access sign-in log is kept
+  only 24 hours, so a 15-minute timer copies refused sign-ins into D1 and keeps them 90 days.
+- Visits to workers.dev or onrender.com addresses skip njtek.uk and are not counted.
+- Telegram alerts (optional): make a bot for the console with @BotFather, send it any message, and find your chat
+  id (for example with @userinfobot). Add the repo secrets `ADMIN_TELEGRAM_BOT_TOKEN` and `ADMIN_TELEGRAM_CHAT_ID`
+  in AdminConsole, then run the deploy workflow. "Send test message" on the Security tab checks it.
+- An alert goes out when one hour has at least 30 blocked requests and 4 times the usual hour, or 5 refused
+  sign-ins; at most one of each every 3 hours. The numbers live in `src/alerts.ts`.
 
 ## Undo
 

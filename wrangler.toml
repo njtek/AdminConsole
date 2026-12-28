@@ -18,8 +18,13 @@ database_name = "admin-console"
 database_id = "00000000-0000-0000-0000-000000000000" # set by the deploy workflow
 migrations_dir = "migrations"
 
+# Every 15 minutes: copy refused sign-ins and send attack alerts (src/alerts.ts).
+[triggers]
+crons = ["*/15 * * * *"]
+
 [vars]
 ACCESS_TEAM = "njtek"
 ACCOUNT_ID = "" # set by the deploy workflow from CLOUDFLARE_ACCOUNT_ID
 ACCESS_AUD = "" # set by the deploy workflow; empty means the console serves nothing
-# Secrets (wrangler secret bulk, from the deploy workflow): ADMIN_EMAIL, KEY_SECRET, CF_API_TOKEN.
+# Secrets (wrangler secret bulk, from the deploy workflow): ADMIN_EMAIL, KEY_SECRET, CF_API_TOKEN, and optionally
+# TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID for attack alerts.

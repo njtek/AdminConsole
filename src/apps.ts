@@ -19,3 +19,6 @@ export function appById(id: string): App | undefined {
 }
 
 export const CONSOLE_HOST = "admin.njtek.uk";
+
+/** The Cloudflare zone all the apps live under. */
+export const ZONE = "njtek.uk";

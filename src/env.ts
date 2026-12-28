@@ -7,6 +7,9 @@ export interface Env {
   ADMIN_EMAIL: string;
   KEY_SECRET: string;
   CF_API_TOKEN: string;
+  /** Optional: the console's own Telegram bot, for attack alerts. */
+  TELEGRAM_BOT_TOKEN?: string;
+  TELEGRAM_CHAT_ID?: string;
 }
 
 /** The owner's email in lower case, or "" when the secret is missing (then nobody gets in). */

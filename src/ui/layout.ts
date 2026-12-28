@@ -1,12 +1,13 @@
 import { Callout } from "./components";
 import { Html, html } from "./html";
 
-export type Tab = "apps" | "people" | "ai" | "log";
+export type Tab = "apps" | "people" | "ai" | "security" | "log";
 
 const TABS: { id: Tab; label: string; href: string }[] = [
   { id: "apps", label: "Apps", href: "/" },
   { id: "people", label: "People", href: "/people" },
   { id: "ai", label: "AI key", href: "/ai" },
+  { id: "security", label: "Security", href: "/security" },
   { id: "log", label: "Log", href: "/log" },
 ];
 
@@ -19,6 +20,8 @@ export const DONE: Record<string, string> = {
   key: "AI key saved.",
   keygone: "AI key removed.",
   prices: "Prices saved.",
+  alerted: "Test message sent. Check Telegram.",
+  alertfail: "Telegram did not take the test message. Check the bot token and chat id.",
 };
 
 export function page(p: { title: string; tab: Tab; body: Html; done?: string | null; owner: string }): Response {

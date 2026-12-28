@@ -132,3 +132,18 @@ textarea.input { height: auto; padding: 0.5rem 0.75rem; font-family: ui-monospac
   .table tr { display: block; border-bottom: 1px solid var(--line); padding: 0.5rem 0; }
   .table td { display: block; border: 0; padding: 0.25rem 0; }
 }
+
+.segmented { display: inline-flex; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); margin-bottom: 1rem; }
+.segmented a { display: inline-flex; align-items: center; height: var(--control-sm); padding: 0 0.75rem; color: var(--muted); text-decoration: none; font-size: 14px; }
+.segmented a + a { border-left: 1px solid var(--line); }
+.segmented a[aria-current="page"] { background: var(--bg); color: var(--text); font-weight: 600; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 1rem 1.5rem; }
+.stat p { margin: 0; }
+.stat-label { color: var(--muted); font-size: 14px; }
+.stat-value { font-size: 24px; font-weight: 600; }
+.clip { display: inline-block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; }
+.clip-sm { max-width: 12rem; }
+.clip-md { max-width: 22rem; }
+.split { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.5rem; }
+.split h3 { font-size: 15px; margin: 0.5rem 0; }
