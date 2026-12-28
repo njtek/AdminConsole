@@ -22,6 +22,9 @@ export const DONE: Record<string, string> = {
   prices: "Prices saved.",
   alerted: "Test message sent. Check Telegram.",
   alertfail: "Telegram did not take the test message. Check the bot token and chat id.",
+  banon: "Auto-ban is on. The next check runs within 15 minutes.",
+  banoff: "Auto-ban is off. Addresses already banned stay banned until their end date or until you unban them.",
+  unbanned: "Address unbanned.",
 };
 
 export function page(p: { title: string; tab: Tab; body: Html; done?: string | null; owner: string }): Response {

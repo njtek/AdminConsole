@@ -4,6 +4,7 @@ import { QUIET_HOURS, SIGNIN_MIN, SPIKE_MIN, SPIKE_TIMES, telegramReady } from "
 import { appName, type Count, PermissionError, RANGES, type Range, SecurityApi, type Summary } from "../security";
 import { Button, Callout, Card, Clip, DataTable, EmptyState, LinkButton, Segmented, Stat, StatusPill, Steps } from "../ui/components";
 import { Html, html } from "../ui/html";
+import { bansCard } from "./bans";
 
 const ACTION: Record<string, string> = { block: "Blocked", connection_close: "Blocked", force_connection_close: "Blocked" };
 
@@ -151,7 +152,9 @@ export async function securityBody(env: Env, range: Range, http: typeof fetch = 
         })}`,
   });
 
+  const bans = await bansCard(env, check?.errors.find((e) => e.startsWith("auto-ban"))?.slice(10), http, now);
+
   return html`<p class="lead">Attack attempts on your apps under njtek.uk. Cloudflare stops them before they reach the apps; this page shows what it stopped.</p>
-    ${picker}${stats}${attacks}${signins}${alerts}
+    ${picker}${stats}${attacks}${bans}${signins}${alerts}
     <p class="muted small">Counts cover njtek.uk addresses only. Visits to workers.dev or onrender.com addresses skip Cloudflare's checks and are not counted.</p>`;
 }

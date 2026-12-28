@@ -29,6 +29,8 @@ Same rules as the other njtek apps, adapted for a Cloudflare Worker in TypeScrip
 - AI keys are AES-GCM encrypted in D1 and never sent to a browser or an app. Never log keys or tokens.
 - Changes to Cloudflare Access only add: the console adds its own policy and edits its own `app-*` groups, and
   never removes a rule it did not make.
+- Auto-ban edits only the console's own IP list (`console_banned`) and adds one block rule ("Admin console auto-ban")
+  to njtek.uk's custom rules; other rules are never changed or removed. Addresses that signed in are never banned.
 - Forms are checked to come from the console's own pages (Origin header).
 
 ## UI

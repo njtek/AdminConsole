@@ -71,12 +71,12 @@ export class PermissionError extends Error {}
 export class SecurityApi {
   constructor(
     private token: string,
-    private account: string,
-    private db: D1Database,
+    protected account: string,
+    protected db: D1Database,
     private http: typeof fetch = fetch,
   ) {}
 
-  private async request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  protected async request<T>(path: string, init: RequestInit = {}): Promise<T> {
     if (!this.token) throw new Error("CF_API_TOKEN is not set");
     const http = this.http;
     const res = await http(`https://api.cloudflare.com/client/v4${path}`, {
@@ -103,7 +103,7 @@ export class SecurityApi {
     return id;
   }
 
-  private async graph<T>(query: string, variables: Record<string, unknown>): Promise<T> {
+  protected async graph<T>(query: string, variables: Record<string, unknown>): Promise<T> {
     const zone = await this.zoneId();
     const data = await this.request<{ viewer: { zones: T[] } }>("/graphql", {
       method: "POST",
@@ -162,6 +162,19 @@ export class SecurityApi {
     return { count: byApp.reduce((s, r) => s + r.count, 0), byApp, usualPerHour: (z.week?.[0]?.count ?? 0) / (7 * 24) };
   }
 
+  /** Addresses that signed in to an app in the last 24 hours, filled by saveRefusedSignIns. Never auto-banned. */
+  signedIn = new Set<string>();
+
+  /** Addresses with the most stopped requests in the last hour. */
+  async topAddresses(now: Date): Promise<Count[]> {
+    type G = { count: number; dimensions?: { key: string } };
+    const q = `query($zone:String!,$hour:Time!,$actions:[String!]){viewer{zones(filter:{zoneTag:$zone}){
+      ips:httpRequestsAdaptiveGroups(limit:100,filter:{datetime_geq:$hour,securityAction_in:$actions},orderBy:[count_DESC]){count dimensions{key:clientIP}}
+    }}}`;
+    const z = await this.graph<{ ips?: G[] }>(q, { hour: new Date(now.getTime() - 3600_000).toISOString() });
+    return (z.ips ?? []).map((r) => ({ key: r.dimensions?.key ?? "", count: r.count })).filter((r) => r.key);
+  }
+
   /** Copy refused sign-ins from the Access log (last 24 hours) into D1. Returns how many were new. */
   async saveRefusedSignIns(now: Date): Promise<number> {
     type Row = { ray_id?: string; created_at?: string; app_name?: string; app_domain?: string; user_email?: string; country?: string; ip_address?: string; allowed?: boolean };
@@ -171,6 +184,7 @@ export class SecurityApi {
     );
     let added = 0;
     for (const r of rows ?? []) {
+      if (r.allowed === true && r.ip_address) this.signedIn.add(r.ip_address);
       if (r.allowed !== false || !r.ray_id || !r.created_at) continue;
       const at = r.created_at.replace("T", " ").slice(0, 19);
       const res = await this.db

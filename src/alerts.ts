@@ -1,12 +1,13 @@
 /**
- * The 15-minute timer: copy refused sign-ins, then send a Telegram message when attacks or refused sign-ins jump.
+ * The 15-minute timer: copy refused sign-ins, ban busy attackers (src/ban.ts), then send a Telegram message when
+ * attacks or refused sign-ins jump.
  * Telegram is optional: with no TELEGRAM_BOT_TOKEN or TELEGRAM_CHAT_ID the console only keeps the counts.
  */
 
 import { CONSOLE_HOST } from "./apps";
 import { getSetting, pruneRefused, refusedSince, setSetting } from "./db";
 import type { Env } from "./env";
-import { SecurityApi } from "./security";
+import { BanApi } from "./ban";
 
 /** An hour counts as a spike when it has at least this many stopped requests ... */
 export const SPIKE_MIN = 30;
@@ -50,13 +51,19 @@ export interface CheckResult {
   saved: number;
   attacks: number;
   refused: number;
+  banned: string[];
   sent: string[];
   errors: string[];
 }
 
+/** Auto-ban is on unless the owner turned it off on the Security tab. */
+export async function autobanOn(db: D1Database): Promise<boolean> {
+  return (await getSetting(db, "autoban")) !== "off";
+}
+
 export async function runChecks(env: Env, now: Date = new Date(), http: typeof fetch = fetch): Promise<CheckResult> {
-  const api = new SecurityApi(env.CF_API_TOKEN, env.ACCOUNT_ID, env.DB, http);
-  const out: CheckResult = { saved: 0, attacks: 0, refused: 0, sent: [], errors: [] };
+  const api = new BanApi(env.CF_API_TOKEN, env.ACCOUNT_ID, env.DB, http);
+  const out: CheckResult = { saved: 0, attacks: 0, refused: 0, banned: [], sent: [], errors: [] };
   const page = `https://${CONSOLE_HOST}/security`;
 
   try {
@@ -66,6 +73,14 @@ export async function runChecks(env: Env, now: Date = new Date(), http: typeof f
     out.errors.push(`sign-in log: ${(e as Error).message}`);
   }
 
+  if (await autobanOn(env.DB)) {
+    try {
+      out.banned = await api.run(now);
+    } catch (e) {
+      out.errors.push(`auto-ban: ${(e as Error).message}`);
+    }
+  }
+
   try {
     const hour = await api.lastHour(now);
     out.attacks = hour.count;
@@ -73,7 +88,8 @@ export async function runChecks(env: Env, now: Date = new Date(), http: typeof f
       const top = hour.byApp.slice(0, 3).map((a) => `${a.key} ${a.count}`).join(", ");
       const text =
         `Attack spike on your apps: about ${hour.count} requests blocked in the last hour ` +
-        `(usual about ${Math.round(hour.usualPerHour)} an hour). Most on: ${top}. Cloudflare blocked them. ${page}`;
+        `(usual about ${Math.round(hour.usualPerHour)} an hour). Most on: ${top}. Cloudflare blocked them` +
+        `${out.banned.length ? ` and the console banned ${out.banned.length} addresses for a week` : ""}. ${page}`;
       if (await alertOnce(env, "attacks", text, now, http)) out.sent.push("attacks");
     }
   } catch (e) {
