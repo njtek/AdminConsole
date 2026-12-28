@@ -1,4 +1,5 @@
 import { handleAi } from "./ai";
+import { runChecks, sendTelegram } from "./alerts";
 import { APPS, appById, CONSOLE_HOST } from "./apps";
 import { AccessApi } from "./cf";
 import { cleanEmail, dropPerson, getSetting, log, person, savePerson, setSetting, validEmail } from "./db";
@@ -9,6 +10,8 @@ import { aiBody } from "./pages/ai";
 import { appsBody } from "./pages/apps";
 import { logBody } from "./pages/log";
 import { peopleBody } from "./pages/people";
+import { securityBody } from "./pages/security";
+import { rangeOf } from "./security";
 import { seal } from "./secret";
 import { errorCard, page } from "./ui/layout";
 
@@ -51,8 +54,18 @@ function text(f: FormData, name: string): string {
   return typeof v === "string" ? v.trim() : "";
 }
 
-async function post(req: Request, env: Env, path: string, owner: string, api: AccessApi): Promise<Response> {
+async function post(req: Request, env: Env, path: string, owner: string, api: AccessApi, http: typeof fetch): Promise<Response> {
   const f = await form(req);
+
+  if (path === "/security/test-alert") {
+    try {
+      await sendTelegram(env, "Test message from your admin console. Attack alerts will come here.", http);
+      await log(env.DB, "Sent a test Telegram alert");
+      return redirect("/security?done=alerted");
+    } catch {
+      return redirect("/security?done=alertfail");
+    }
+  }
 
   if (path === "/people/add") {
     const email = cleanEmail(text(f, "email"));
@@ -192,7 +205,7 @@ export async function handle(
     try {
       if (req.method === "POST") {
         if (!sameOrigin(req)) return denied(403, "This form must be sent from the admin console.");
-        return await post(req, env, url.pathname, owner, api);
+        return await post(req, env, url.pathname, owner, api, deps.http);
       }
       if (req.method !== "GET") return denied(405, "Method not allowed");
       switch (url.pathname) {
@@ -202,6 +215,10 @@ export async function handle(
           return page({ title: "People", tab: "people", body: await peopleBody(env, api), done, owner });
         case "/ai":
           return page({ title: "AI key", tab: "ai", body: await aiBody(env), done, owner });
+        case "/security": {
+          const body = await securityBody(env, rangeOf(url.searchParams.get("range")), deps.http);
+          return page({ title: "Security", tab: "security", body, done, owner });
+        }
         case "/log":
           return page({ title: "Log", tab: "log", body: await logBody(env), done, owner });
         default:
@@ -215,4 +232,6 @@ export async function handle(
 
 export default {
   fetch: (req, env, ctx) => handle(req, env, ctx),
+  // Every 15 minutes (wrangler.toml): copy refused sign-ins and send attack alerts.
+  scheduled: (_event, env, ctx) => ctx.waitUntil(runChecks(env)),
 } satisfies ExportedHandler<Env>;

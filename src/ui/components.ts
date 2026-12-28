@@ -170,3 +170,22 @@ export function ConfirmForm(p: {
     })}
   </form>`;
 }
+
+/** Pick one of 2 to 5 views. Each option is a link, so the choice lives in the address. */
+export function Segmented(p: { label: string; options: { label: string; href: string; current: boolean }[] }): Html {
+  return html`<nav class="segmented" aria-label="${p.label}">${p.options.map(
+    (o) => html`<a href="${o.href}"${o.current ? html` aria-current="page"` : ""}>${o.label}</a>`,
+  )}</nav>`;
+}
+
+/** One headline number with its label. */
+export function Stat(p: { label: string; value: string; note?: string }): Html {
+  return html`<div class="stat"><p class="stat-label">${p.label}</p><p class="stat-value">${p.value}</p>${
+    p.note ? html`<p class="hint">${p.note}</p>` : ""
+  }</div>`;
+}
+
+/** Text that may be long: cut with "…", full text on hover. */
+export function Clip(p: { text: string; width?: "sm" | "md" }): Html {
+  return html`<span class="clip clip-${p.width ?? "md"}" title="${p.text}">${p.text}</span>`;
+}

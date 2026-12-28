@@ -12,6 +12,9 @@ note(!!token, "secret CLOUDFLARE_API_TOKEN is available to this repo");
 note(!!account, "secret CLOUDFLARE_ACCOUNT_ID is available to this repo");
 note(!!(owner ?? "").trim(), "variable ADMIN_EMAIL is set");
 
+// For the Security tab only: shown, but the check still passes without them.
+const warn = (ok, what) => lines.push(`${ok ? "ok  " : "WARN"} ${what}`);
+
 async function get(path) {
   const res = await fetch(`https://api.cloudflare.com/client/v4${path}`, {
     headers: { authorization: `Bearer ${token}` },
@@ -39,11 +42,32 @@ if (token && account) {
   await check("token can read D1 databases", `${a}/d1/database?per_page=1`);
   await check("token can read Workers scripts", `${a}/workers/scripts`);
   try {
+    await get(`${a}/access/logs/access_requests?limit=1`);
+    warn(true, "Security tab: token can read the Access sign-in log");
+  } catch (e) {
+    warn(false, `Security tab: token can read the Access sign-in log (Access: Audit Logs Read): ${e.message}`);
+  }
+  try {
     const zones = await get(`/zones?name=njtek.uk`);
     note(zones.length === 1, "token can see the njtek.uk zone");
     if (zones[0]) {
       await check("token can read njtek.uk DNS records", `/zones/${zones[0].id}/dns_records?per_page=1`);
       await check("token can read njtek.uk Workers routes", `/zones/${zones[0].id}/workers/routes`);
+      try {
+        const res = await fetch("https://api.cloudflare.com/client/v4/graphql", {
+          method: "POST",
+          headers: { authorization: `Bearer ${token}`, "content-type": "application/json" },
+          body: JSON.stringify({
+            query: "query($z:String!){viewer{zones(filter:{zoneTag:$z}){settings{httpRequestsAdaptiveGroups{enabled}}}}}",
+            variables: { z: zones[0].id },
+          }),
+          signal: AbortSignal.timeout(20_000),
+        });
+        const data = await res.json();
+        warn(res.ok && !data.errors, "Security tab: token can read njtek.uk analytics (Zone Analytics Read)");
+      } catch (e) {
+        warn(false, `Security tab: token can read njtek.uk analytics: ${e.message}`);
+      }
     }
   } catch (e) {
     note(false, `token can see the njtek.uk zone: ${e.message}`);

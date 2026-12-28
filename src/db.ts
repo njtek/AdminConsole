@@ -116,3 +116,29 @@ export async function recordCall(
     .bind(cleanEmail(c.email), c.app, c.model, c.input_tokens, c.output_tokens, c.cost_usd)
     .run();
 }
+
+/** Refused sign-ins copied from the Access log (src/security.ts). */
+export interface Refused {
+  at: string;
+  app: string;
+  host: string;
+  email: string;
+  country: string;
+  ip: string;
+}
+
+function utc(d: Date): string {
+  return d.toISOString().replace("T", " ").slice(0, 19);
+}
+
+export async function refusedSince(db: D1Database, since: Date): Promise<Refused[]> {
+  const r = await db
+    .prepare("SELECT at, app, host, email, country, ip FROM signin_refused WHERE at >= ? ORDER BY at DESC LIMIT 200")
+    .bind(utc(since))
+    .all<Refused>();
+  return r.results;
+}
+
+export async function pruneRefused(db: D1Database, now: Date): Promise<void> {
+  await db.prepare("DELETE FROM signin_refused WHERE at < ?").bind(utc(new Date(now.getTime() - 90 * 24 * 3600_000))).run();
+}
