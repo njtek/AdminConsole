@@ -48,6 +48,12 @@ if (token && account) {
     warn(false, `Security tab: token can read the Access sign-in log (Access: Audit Logs Read): ${e.message}`);
   }
   try {
+    await get(`${a}/rules/lists`);
+    warn(true, "Auto-ban: token can read IP lists (edit is tried on the first run)");
+  } catch (e) {
+    warn(false, `Auto-ban: token can read IP lists (Account Filter Lists Edit): ${e.message}`);
+  }
+  try {
     const zones = await get(`/zones?name=njtek.uk`);
     note(zones.length === 1, "token can see the njtek.uk zone");
     if (zones[0]) {

@@ -13,7 +13,9 @@ Read [CODEQUALITY.md](CODEQUALITY.md) before you plan work. Setup steps for the 
 - `src/apps.ts`: the apps and their hosts. Add a new app here.
 - `src/ai.ts`: the shared-key relay (`/ai/anthropic/*`, `/ai/openai/*`), who may use it, usage and cost.
 - `src/security.ts`: read-only Cloudflare analytics (GraphQL) and the Access sign-in log for the Security tab.
-- `src/alerts.ts`: the 15-minute timer (`scheduled`): copies refused sign-ins to D1, sends Telegram spike alerts.
+- `src/alerts.ts`: the 15-minute timer (`scheduled`): copies refused sign-ins to D1, runs auto-ban, sends Telegram
+  spike alerts.
+- `src/ban.ts`: auto-ban. Its own Cloudflare IP list `console_banned` plus one block rule on njtek.uk.
 - `src/db.ts`, `migrations/`: D1 tables `person`, `setting` (encrypted keys, prices, token-to-app map),
   `ai_call`, `change_log`, `signin_refused`.
 - `src/pages/*`, `src/ui/*`: server-made pages; `public/static/` holds the CSS, a small script and the logo.

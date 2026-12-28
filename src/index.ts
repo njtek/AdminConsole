@@ -1,5 +1,6 @@
 import { handleAi } from "./ai";
 import { runChecks, sendTelegram } from "./alerts";
+import { BanApi } from "./ban";
 import { APPS, appById, CONSOLE_HOST } from "./apps";
 import { AccessApi } from "./cf";
 import { cleanEmail, dropPerson, getSetting, log, person, savePerson, setSetting, validEmail } from "./db";
@@ -56,6 +57,21 @@ function text(f: FormData, name: string): string {
 
 async function post(req: Request, env: Env, path: string, owner: string, api: AccessApi, http: typeof fetch): Promise<Response> {
   const f = await form(req);
+
+  if (path === "/security/autoban") {
+    const on = f.get("on") === "1";
+    await setSetting(env.DB, "autoban", on ? "on" : "off");
+    await log(env.DB, `Auto-ban turned ${on ? "on" : "off"}`);
+    return redirect(`/security?done=${on ? "banon" : "banoff"}`);
+  }
+
+  if (path === "/security/unban") {
+    const id = text(f, "id");
+    if (!/^[0-9a-f]{32}$/.test(id)) return redirect("/security");
+    await new BanApi(env.CF_API_TOKEN, env.ACCOUNT_ID, env.DB, http).unban([id]);
+    await log(env.DB, `Unbanned ${text(f, "ip").slice(0, 64)}`);
+    return redirect("/security?done=unbanned");
+  }
 
   if (path === "/security/test-alert") {
     try {

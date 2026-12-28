@@ -13,8 +13,9 @@
 
 1. Cloudflare token: add these permissions to the org's `CLOUDFLARE_API_TOKEN` (Account: Access: Apps and Policies
    Edit; Access: Organizations, Identity Providers, and Groups Edit; Access: Service Tokens Edit; D1 Edit;
-   Workers Scripts Edit; Access: Audit Logs Read. Zone njtek.uk: Workers Routes Edit, DNS Edit, Analytics Read).
-   The last two are read-only and only feed the Security tab.
+   Workers Scripts Edit; Access: Audit Logs Read; Account Filter Lists Edit. Zone njtek.uk: Workers Routes Edit,
+   DNS Edit, Analytics Read, Zone WAF Edit). Audit Logs and Analytics feed the Security tab; Filter Lists and
+   Zone WAF are for auto-ban.
 2. GitHub: make sure the org secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` are available to
    AdminConsole, and add an Actions variable `ADMIN_EMAIL` with your sign-in email.
 3. Merge the console PR. The deploy workflow makes the D1 database and the console's own Access app (only you),
@@ -36,6 +37,18 @@
   in AdminConsole, then run the deploy workflow. "Send test message" on the Security tab checks it.
 - An alert goes out when one hour has at least 30 blocked requests and 4 times the usual hour, or 5 refused
   sign-ins; at most one of each every 3 hours. The numbers live in `src/alerts.ts`.
+
+## Auto-ban
+
+- Every 15 minutes the console bans any address with 20 or more blocked requests in the last hour (Cloudflare's
+  sampled count) for 7 days, at most 50 new addresses a run. Addresses that signed in to an app in the last 24 hours
+  are never banned; if the sign-in log can't be read, nobody is banned.
+- Bans live in the Cloudflare IP list `console_banned` (the free plan allows one list, 10,000 addresses). One custom
+  rule on njtek.uk, "Admin console auto-ban", blocks the list. The console adds that rule once and changes no other.
+- The Security tab lists bans with an Unban button, and has an on/off switch. Turning it off stops new bans; existing
+  ones end on their date or when you unban them.
+- To remove it fully: turn it off, then delete the rule in Security > WAF > Custom rules and the list in Manage
+  account > Configurations > Lists.
 
 ## Undo
 

@@ -2,7 +2,7 @@ name: deploy
 # Puts the console on Cloudflare after a merge to main, or by hand. GitHub's own runner, never a home one.
 # Needs secrets CLOUDFLARE_API_TOKEN (Workers Scripts, D1, Access apps/policies/groups/service tokens: Edit;
 # Workers Routes and DNS: Edit on njtek.uk; for the Security tab also Zone Analytics Read and Access: Audit Logs
-# Read) and CLOUDFLARE_ACCOUNT_ID, and the variable ADMIN_EMAIL. Optional: ADMIN_TELEGRAM_BOT_TOKEN and
+# Read; for auto-ban Account Filter Lists Edit and Zone WAF Edit) and CLOUDFLARE_ACCOUNT_ID, and the variable ADMIN_EMAIL. Optional: ADMIN_TELEGRAM_BOT_TOKEN and
 # ADMIN_TELEGRAM_CHAT_ID turn on attack alerts.
 on:
   push:
