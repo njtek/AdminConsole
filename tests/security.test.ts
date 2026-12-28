@@ -184,3 +184,17 @@ describe("the Security page", async () => {
     expect(apis.sent).toHaveLength(1);
   });
 });
+
+describe("the Alerts card", async () => {
+  const { fetcher, sign } = await testKeys();
+  const token = await sign(claims({ email: OWNER }));
+  it("shows the Telegram setup steps while the secrets are missing", async () => {
+    const req = new Request("https://admin.njtek.uk/security", { headers: { "cf-access-jwt-assertion": token } });
+    const off = await (await handle(req, fakeEnv(), ctx, { keys: fetcher, http: fakeApis().http })).text();
+    expect(off).toContain("@BotFather");
+    expect(off).toContain("ADMIN_TELEGRAM_CHAT_ID");
+    const on = await (await handle(req.clone(), { ...fakeEnv(), TELEGRAM_BOT_TOKEN: "b", TELEGRAM_CHAT_ID: "1" }, ctx, { keys: fetcher, http: fakeApis().http })).text();
+    expect(on).not.toContain("@BotFather");
+    expect(on).toContain("Send test message");
+  });
+});

@@ -2,7 +2,7 @@ import { getSetting, refusedSince } from "../db";
 import type { Env } from "../env";
 import { QUIET_HOURS, SIGNIN_MIN, SPIKE_MIN, SPIKE_TIMES, telegramReady } from "../alerts";
 import { appName, type Count, PermissionError, RANGES, type Range, SecurityApi, type Summary } from "../security";
-import { Button, Callout, Card, Clip, DataTable, EmptyState, LinkButton, Segmented, Stat, StatusPill } from "../ui/components";
+import { Button, Callout, Card, Clip, DataTable, EmptyState, LinkButton, Segmented, Stat, StatusPill, Steps } from "../ui/components";
 import { Html, html } from "../ui/html";
 
 const ACTION: Record<string, string> = { block: "Blocked", connection_close: "Blocked", force_connection_close: "Blocked" };
@@ -138,7 +138,17 @@ export async function securityBody(env: Env, range: Range, http: typeof fetch = 
     body: telegramReady(env)
       ? html`<p class="muted">${check ? html`Last check ${when(check.at, now)}.` : "The first check runs within 15 minutes."}</p>
           <form method="post" action="/security/test-alert">${Button({ label: "Send test message", variant: "primary", busy: "Sending…" })}</form>`
-      : html`<p class="muted">To turn them on, add the repo secrets ADMIN_TELEGRAM_BOT_TOKEN and ADMIN_TELEGRAM_CHAT_ID in AdminConsole, then run the deploy. Steps are in docs/SETUP.md.</p>`,
+      : html`<p class="muted">Off until the console has its own Telegram bot. To set it up:</p>${Steps({
+          label: "Set up Telegram alerts",
+          items: [
+            html`In Telegram, open <strong>@BotFather</strong>, send <code>/newbot</code> and follow the prompts. Copy the bot token it gives you.`,
+            "Send any message to your new bot, so it is allowed to write to you.",
+            html`Open <strong>@userinfobot</strong> and send it any message. It replies with your chat id.`,
+            html`In GitHub, open njtek/AdminConsole, then Settings, Secrets and variables, Actions. Add the repository secrets <code>ADMIN_TELEGRAM_BOT_TOKEN</code> (the bot token) and <code>ADMIN_TELEGRAM_CHAT_ID</code> (your chat id).`,
+            "In the same repo, open Actions, then deploy, then Run workflow.",
+            "Come back here. This card shows On and a button to send a test message.",
+          ],
+        })}`,
   });
 
   return html`<p class="lead">Attack attempts on your apps under njtek.uk. Cloudflare stops them before they reach the apps; this page shows what it stopped.</p>

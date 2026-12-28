@@ -147,3 +147,4 @@ textarea.input { height: auto; padding: 0.5rem 0.75rem; font-family: ui-monospac
 .clip-md { max-width: 22rem; }
 .split { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1.5rem; }
 .split h3 { font-size: 15px; margin: 0.5rem 0; }
+.steps { margin: 0.5rem 0 0; padding-left: 1.5rem; display: grid; gap: 0.5rem; }
