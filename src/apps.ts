@@ -12,6 +12,7 @@ export const APPS: readonly App[] = [
   { id: "vakrax", name: "VakraX", host: "vakrax.njtek.uk", usesAi: false },
   { id: "liquiditylens", name: "LiquidityLens", host: "ll.njtek.uk", usesAi: false },
   { id: "rbireghelper", name: "RBIRegHelper", host: "rbireghelper.njtek.uk", usesAi: true },
+  { id: "statefinances", name: "State finance scorecard", host: "statefinances.njtek.uk", usesAi: false },
 ];
 
 export function appById(id: string): App | undefined {
